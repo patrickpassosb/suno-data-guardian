@@ -1,0 +1,23 @@
+[project]
+name = "suno-data-guardian"
+version = "0.1.0"
+description = "Plataforma de validação de dados financeiros utilizando IA e Dados Abertos da CVM"
+requires-python = ">=3.10"
+dependencies = [
+    "openai",
+    "pdfplumber",
+    "numpy",
+    "python-dotenv",
+    "scikit-learn",
+    "streamlit",
+    "pandas",
+    "requests",
+    "yfinance",
+    "beautifulsoup4",
+    "lxml",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
