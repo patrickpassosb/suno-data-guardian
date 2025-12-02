@@ -306,8 +306,12 @@ if st.button("Buscar e Validar Dados"):
             st.success("Fontes primárias consistentes. PDF não foi necessário.")
             
         st.write("5. Gerando Relatório Final com IA...")
-        validation_report = validator.validate_multi_source(result)
-        st.session_state.validation_report = validation_report
+        try:
+            validation_report = validator.validate_multi_source(result)
+            st.session_state.validation_report = validation_report
+        except Exception as e:
+            st.error(f"Erro ao gerar relatório com IA: {str(e)}")
+            st.session_state.validation_report = {"error": str(e)}
         
         status.update(label="Processo Concluído!", state="complete", expanded=False)
 
@@ -353,18 +357,33 @@ if st.session_state.multi_source_result:
         
     with col2:
         st.subheader("Análise da IA")
-        if hasattr(st.session_state, 'validation_report'):
+        if hasattr(st.session_state, 'validation_report') and st.session_state.validation_report:
             report = st.session_state.validation_report
             
-            for field, details in report.items():
-                if isinstance(details, dict):
-                    color = "green" if "Alta" in details.get("confianca", "") else "orange"
-                    val_formatted = format_currency_br(details.get('valor_escolhido'))
-                    st.markdown(f"**{field}**: :{color}[{val_formatted}]")
-                    st.caption(f"Fonte: {details.get('fonte')} | Razão: {details.get('razao')}")
-            
-            if "resumo_geral" in report:
-                st.info(report["resumo_geral"])
+            # Check if there's an error in the validation
+            if "error" in report:
+                st.error(f"❌ Erro na validação com IA: {report['error']}")
+                st.warning("💡 Verifique se a variável OPENAI_API_KEY está configurada corretamente.")
+            else:
+                # Display each field analysis
+                has_content = False
+                for field, details in report.items():
+                    if isinstance(details, dict) and field != "resumo_geral":
+                        has_content = True
+                        color = "green" if "Alta" in details.get("confianca", "") else "orange"
+                        val_formatted = format_currency_br(details.get('valor_escolhido'))
+                        st.markdown(f"**{field}**: :{color}[{val_formatted}]")
+                        st.caption(f"Fonte: {details.get('fonte')} | Razão: {details.get('razao')}")
+                
+                # Display summary if available
+                if "resumo_geral" in report:
+                    st.info(report["resumo_geral"])
+                
+                # If no content was displayed, show a message
+                if not has_content and "resumo_geral" not in report:
+                    st.warning("⚠️ Nenhuma análise disponível. O relatório pode estar vazio.")
+        else:
+            st.info("ℹ️ Execute a validação para ver a análise da IA.")
 
     with st.expander("Ver JSON Bruto"):
         st.json(res)
